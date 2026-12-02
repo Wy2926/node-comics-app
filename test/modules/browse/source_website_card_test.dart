@@ -90,6 +90,11 @@ void main() {
             (SourceCardAction.open, pricing),
         ]) {
           final source = _source(pricing, adult: pricing.index.isEven);
+          if (pricing == SourcePricing.free) {
+            source
+              ..name = '펀비 (Funbe)'
+              ..lang = 'ko';
+          }
           await mount(
             tester,
             SourceWebsiteCard(
@@ -105,9 +110,17 @@ void main() {
             lineHeight: lineHeight,
             brightness: brightness,
           );
-          final language = tester.getRect(find.text('中文(Zhōngwén)'));
+          final language = tester.getRect(
+            find.text(source.lang == 'ko' ? '한국어' : '中文(Zhōngwén)'),
+          );
           final classification = tester.getRect(find.textContaining('日漫'));
           expect(language.bottom, lessThanOrEqualTo(classification.top));
+          final card = find.byType(SourceWebsiteCard);
+          final band = find.descendant(of: card, matching: find.byType(Ink));
+          expect(
+            tester.getRect(band).bottom,
+            closeTo(tester.getRect(card).bottom, .001),
+          );
           for (final element
               in find
                   .descendant(

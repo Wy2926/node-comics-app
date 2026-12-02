@@ -201,12 +201,15 @@ class SourceWebsiteCard extends StatelessWidget {
               children: [
                 Stack(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        NodeLaneTokens.space16,
-                        NodeLaneTokens.sourceCardTopInset,
-                        NodeLaneTokens.space16,
-                        0,
+                    Container(
+                      // 混排时回退字体可能多占一像素；从顶部留白吸收差值，分类和收费栏仍对齐。
+                      height:
+                          NodeLaneTokens.sourceCardTopInset +
+                          metrics.heading +
+                          metrics.labels,
+                      alignment: Alignment.bottomCenter,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NodeLaneTokens.space16,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
