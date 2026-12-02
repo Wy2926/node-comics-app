@@ -36,6 +36,7 @@ class MobileBrowserHeader extends StatelessWidget {
     required this.onClose,
     required this.menu,
     this.protection,
+    this.pageTranslation,
     this.toolbar,
     this.onMatch,
     this.openTabs,
@@ -57,6 +58,7 @@ class MobileBrowserHeader extends StatelessWidget {
   final ValueChanged<BrowserMatch>? onMatch;
   final Iterable<Map<String, dynamic>>? openTabs;
   final Widget? protection;
+  final Widget? pageTranslation;
   @override
   Widget build(BuildContext context) {
     final t = NodeLaneTokens.of(context), icons = NodeLaneIcons.of(context);
@@ -96,6 +98,7 @@ class MobileBrowserHeader extends StatelessWidget {
                       child: MobileBrowserAddressField(
                         url: url,
                         compact: true,
+                        pageTranslation: pageTranslation,
                         focusNode: addressFocus,
                         onSubmitted: onSubmitted,
                         onReload: onReload,
@@ -259,7 +262,7 @@ class MobileBrowserToolbar extends StatelessWidget {
                           Builder(
                             key: controlsKey,
                             builder: (anchor) => IconButton(
-                              tooltip: context.l10n.browser_translation,
+                              tooltip: context.l10n.translation_title,
                               onPressed: onControls == null
                                   ? null
                                   : () => onControls!(anchor),
@@ -532,6 +535,7 @@ class MobileBrowserAddressField extends StatefulWidget {
     required this.onSubmitted,
     this.url = '',
     this.compact = false,
+    this.pageTranslation,
     this.focusNode,
     this.onReload,
     this.engine = BrowserSearchEngine.google,
@@ -542,6 +546,7 @@ class MobileBrowserAddressField extends StatefulWidget {
   });
   final String url;
   final bool compact;
+  final Widget? pageTranslation;
   final FocusNode? focusNode;
   final ValueChanged<String> onSubmitted;
   final VoidCallback? onReload;
@@ -875,22 +880,24 @@ class _MobileBrowserAddressFieldState extends State<MobileBrowserAddressField> {
                   ? TextAlign.center
                   : TextAlign.start,
               leadingWidget: TextFieldTapRegion(
-                child: Builder(
-                  builder: (anchor) => NodeLaneIconButton(
-                    tooltip:
-                        '${context.l10n.browser_search_engine} · ${widget.engine.label}',
-                    style: NodeLaneIconButtonStyle.plain,
-                    iconWidget: Image.asset(
-                      widget.engine.logoAsset,
-                      width: NodeLaneTokens.iconSize,
-                      height: NodeLaneTokens.iconSize,
-                      excludeFromSemantics: true,
-                    ),
-                    onPressed: widget.onEngine == null
-                        ? null
-                        : () => _chooseEngine(anchor),
-                  ),
-                ),
+                child: !focus.hasFocus && widget.pageTranslation != null
+                    ? widget.pageTranslation!
+                    : Builder(
+                        builder: (anchor) => NodeLaneIconButton(
+                          tooltip:
+                              '${context.l10n.browser_search_engine} · ${widget.engine.label}',
+                          style: NodeLaneIconButtonStyle.plain,
+                          iconWidget: Image.asset(
+                            widget.engine.logoAsset,
+                            width: NodeLaneTokens.iconSize,
+                            height: NodeLaneTokens.iconSize,
+                            excludeFromSemantics: true,
+                          ),
+                          onPressed: widget.onEngine == null
+                              ? null
+                              : () => _chooseEngine(anchor),
+                        ),
+                      ),
               ),
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.go,

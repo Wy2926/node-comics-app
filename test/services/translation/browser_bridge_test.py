@@ -18,8 +18,8 @@ SCRIPT = (ROOT / 'assets/nodelane_reader.js').read_text(encoding='utf-8').replac
 FIXTURE = r'''
 <html><body style="margin:0"><pre id="result">pending</pre>
 <script>
-const windows = [], actions = [], reading = [];
-window.flutter_inappwebview = {callHandler: async (name, value) => { if (value.reading) reading.push(value.reading); else if (value.action) actions.push(value); else windows.push(value); return true; }};
+const windows = [], actions = [], reading = [], textChanges = [];
+window.flutter_inappwebview = {callHandler: async (name, value) => { if (value.reading) reading.push(value.reading); else if (value.action) actions.push(value); else if (value.textChanged) textChanges.push(value.textChanged); else windows.push(value); return true; }};
 </script><script>__SCRIPT__</script><script>
 const assert = (value, text) => { if (!value) throw Error(text); };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -309,12 +309,14 @@ __PAINT_FIXTURE__
   const horizontal=await call('anchor',{});assert(horizontal.page===2,'horizontal clip chose an offscreen panel');
   strip.scrollTo(0,0);await call('restore',horizontal);await wait(260);
   assert(Math.abs(strip.scrollLeft-innerWidth)<2 && Math.abs(strip.scrollTop-innerHeight/3)<2,'inner scroller lost image position');
+  await checkTextTranslation();
   await preparePaintFixture();
   document.getElementById('result').textContent='NODELANE_BRIDGE_PASS';
 })().catch(error => document.getElementById('result').textContent='NODELANE_BRIDGE_FAIL: '+error.message);
 </script></body></html>
 '''.replace('__SCRIPT__', SCRIPT).replace('__PAINT_FIXTURE__',
-    Path(__file__).with_name('browser_paint_fixture.js').read_text(encoding='utf-8'))
+    Path(__file__).with_name('browser_paint_fixture.js').read_text(encoding='utf-8') +
+    Path(__file__).with_name('browser_text_fixture.js').read_text(encoding='utf-8'))
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -381,7 +383,7 @@ finally { await send('Browser.close',{}); ws.close(); }
                 run = subprocess.run([node, '--input-type=module', '-e', probe,
                     f'http://127.0.0.1:{port}', f'http://127.0.0.1:{server.server_port}'], capture_output=True, text=True, timeout=35)
                 if run.returncode: raise SystemExit(run.stdout.strip() or run.stderr[:1000])
-                print('PASS: painted pixels in original/translated/restored responsive images, cropped canvas and SVG; image actions, chunks, chapters and reading anchors')
+                print('PASS: in-place page text, dynamic updates, restore and scroll position; image paint, actions, chunks, chapters and anchors')
             finally:
                 try:
                     browser.wait(timeout=10)

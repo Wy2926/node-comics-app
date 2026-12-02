@@ -4535,6 +4535,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get browser_translation => 'Traducción de páginas web';
 
   @override
+  String get browser_auto_translate => 'Traducir páginas web automáticamente';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Traducir a $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Traducción a $language';
+  }
+
+  @override
+  String get browser_show_original => 'Mostrar original';
+
+  @override
+  String get browser_text_privacy =>
+      'El texto se envía al Traductor de Google. Si activas esta opción, también se enviará automáticamente al abrir páginas en otros idiomas.';
+
+  @override
+  String get browser_text_empty =>
+      'Esta página no contiene texto para traducir';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Se ha alcanzado el límite de solicitudes del Traductor de Google. Inténtalo más tarde.';
+
+  @override
   String get browser_new_tab_action => 'Abrir nueva pestaña';
 
   @override

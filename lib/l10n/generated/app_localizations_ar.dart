@@ -4478,6 +4478,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get browser_translation => 'ترجمة صفحة الويب';
 
   @override
+  String get browser_auto_translate => 'ترجمة صفحات الويب تلقائيًا';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'الترجمة إلى $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'تمت الترجمة إلى $language';
+  }
+
+  @override
+  String get browser_show_original => 'عرض النص الأصلي';
+
+  @override
+  String get browser_text_privacy =>
+      'يُرسل نص الصفحة إلى «ترجمة Google». عند تفعيل هذا الخيار، يُرسل النص تلقائيًا عند فتح صفحات بلغات أخرى.';
+
+  @override
+  String get browser_text_empty => 'لا يوجد نص لترجمته في هذه الصفحة';
+
+  @override
+  String get browser_text_rate_limited =>
+      'تم بلوغ الحد الأقصى لطلبات «ترجمة Google». يُرجى المحاولة لاحقًا.';
+
+  @override
   String get browser_new_tab_action => 'فتح علامة تبويب جديدة';
 
   @override

@@ -17,6 +17,7 @@ import 'package:mangayomi/modules/translation/translation_image_actions.dart';
 
 import 'reader_transport.dart';
 import 'browser_url.dart';
+import 'browser_text_translation.dart';
 
 /// Only the original SVG root describes how the browser painted its viewBox.
 Future<Map<String, String>?> _svgViewport(File file) async {
@@ -64,6 +65,8 @@ class WebTranslationBridge {
   ChannelRuntime? _resourceRuntime;
   final ReaderTransport transport;
   final TranslationViewController view;
+  late final text = BrowserTextTranslation(() => foregroundDocument);
+  late bool _textForeground = view.foreground;
   final String tabId;
   final Future<void> Function(TranslationTarget)? onImageMenu;
   final Future<void> Function()? onUpgrade;
@@ -89,6 +92,7 @@ class WebTranslationBridge {
   bool get active => view.foreground && view.runtime != null && !_disposed;
 
   void navigate() {
+    _releaseText();
     _archive?.clear();
     _epoch++;
     _ready = false;
@@ -135,10 +139,15 @@ class WebTranslationBridge {
       return false;
     }
     _sequence = value['seq'] as int;
+    if (value['textChanged'] case final int session) {
+      text.changed(session);
+      return true;
+    }
     if (value['reading'] case {
       'chapter': bool chapter,
       'nextChapter': final next,
     }) {
+      text.declaredLanguage(value['reading']['language']);
       final target =
           chapter &&
               isBrowserUrl(next) &&
@@ -296,6 +305,10 @@ class WebTranslationBridge {
   void _changed() {
     _syncResources();
     if (!_ready || _disposed) return;
+    if (_textForeground != view.foreground) {
+      _textForeground = view.foreground;
+      text.visibility(_textForeground);
+    }
     final status = {
       'active': active,
       'scope': _displayScope,
@@ -564,7 +577,19 @@ class WebTranslationBridge {
     }
   });
 
+  void _releaseText() {
+    if (_ready && text.status != BrowserTextStatus.original) {
+      // 原生标签可能继续保活；先放回原文并释放观察器。迟到命令由旧文档 token 隔离。
+      transport.call(_document, _token, 'textOriginal', {
+        'session': text.session + 1,
+      }).ignore();
+    }
+    text.reset();
+  }
+
   void dispose() {
+    _releaseText();
+    text.dispose();
     _archive?.clear();
     _disposed = true;
     _ready = false;

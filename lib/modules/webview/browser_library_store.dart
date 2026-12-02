@@ -8,6 +8,7 @@ import 'package:flutter/painting.dart' show FileImage;
 import 'package:mangayomi/repositories/db_write_queue.dart';
 import 'package:mangayomi/services/nodelane_private_storage.dart';
 import 'package:mangayomi/services/translation/identity.dart';
+import 'package:mangayomi/services/translation/languages.dart';
 
 import 'browser_url.dart';
 
@@ -123,6 +124,7 @@ class BrowserLibraryStore extends ChangeNotifier {
   static const maxHistory = 500;
   List<BrowserPageEntry> _history = [], _bookmarks = [], _reading = [];
   BrowserSearchEngine _engine = BrowserSearchEngine.google;
+  String? _autoTextLanguage;
   Future<void>? _loading;
   final _writes = DbWriteQueue();
   bool _checkedClipFiles = false;
@@ -131,6 +133,7 @@ class BrowserLibraryStore extends ChangeNotifier {
   List<BrowserPageEntry> get history => UnmodifiableListView(_history);
   List<BrowserPageEntry> get bookmarks => UnmodifiableListView(_bookmarks);
   BrowserSearchEngine get engine => _engine;
+  String? get autoTextLanguage => _autoTextLanguage;
   bool isBookmarked(String url) => _bookmarks.any((e) => e.url == url);
   List<BrowserPageEntry> get reading => UnmodifiableListView(_reading);
 
@@ -200,6 +203,12 @@ class BrowserLibraryStore extends ChangeNotifier {
               .where((engine) => engine.name == data['engine'])
               .firstOrNull ??
           BrowserSearchEngine.google;
+      // 旧版没有文字翻译授权；只接受本版本支持的目标语言。
+      final language = data['autoTextLanguage'];
+      _autoTextLanguage =
+          language is String && translationLanguageNames.containsKey(language)
+          ? language
+          : null;
     }
     final rawReading = await nodeLanePrivateVault.read(key: _readingKey);
     if (rawReading == null) {
@@ -245,16 +254,21 @@ class BrowserLibraryStore extends ChangeNotifier {
     List<BrowserPageEntry> Function()? bookmarks,
     FutureOr<List<BrowserPageEntry>> Function()? reading,
     BrowserSearchEngine? engine,
+    String? Function()? autoTextLanguage,
   }) => _writes.run(() async {
     await load();
     final nextHistory = history == null ? _history : await history();
     final nextBookmarks = bookmarks?.call() ?? _bookmarks;
     final nextReading = reading == null ? _reading : await reading();
     final nextEngine = engine ?? _engine;
+    final nextLanguage = autoTextLanguage == null
+        ? _autoTextLanguage
+        : autoTextLanguage();
     final libraryChanged =
         nextHistory != _history ||
         nextBookmarks != _bookmarks ||
-        nextEngine != _engine;
+        nextEngine != _engine ||
+        nextLanguage != _autoTextLanguage;
     if (!libraryChanged && nextReading == _reading) return;
     if (nextReading != _reading ||
         (_inheritedReading && nextBookmarks != _bookmarks)) {
@@ -271,6 +285,7 @@ class BrowserLibraryStore extends ChangeNotifier {
           'history': nextHistory.map((e) => e.toJson()).toList(),
           'bookmarks': nextBookmarks.map((e) => e.toJson()).toList(),
           'engine': nextEngine.name,
+          'autoTextLanguage': ?nextLanguage,
         }),
       );
     }
@@ -281,6 +296,7 @@ class BrowserLibraryStore extends ChangeNotifier {
     _bookmarks = nextBookmarks;
     _reading = nextReading;
     _engine = nextEngine;
+    _autoTextLanguage = nextLanguage;
     notifyListeners();
     if (thumbnailsChanged) {
       final keep = {
@@ -410,6 +426,13 @@ class BrowserLibraryStore extends ChangeNotifier {
   }
 
   Future<void> setEngine(BrowserSearchEngine value) => _change(engine: value);
+
+  Future<void> setAutoTextLanguage(String? language) {
+    if (language != null && !translationLanguageNames.containsKey(language)) {
+      throw ArgumentError.value(language, 'language');
+    }
+    return _change(autoTextLanguage: () => language);
+  }
 }
 
 bool _sameDay(DateTime a, DateTime b) =>

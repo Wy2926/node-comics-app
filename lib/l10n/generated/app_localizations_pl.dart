@@ -4533,6 +4533,35 @@ class AppLocalizationsPl extends AppLocalizations {
   String get browser_translation => 'Tłumaczenie stron internetowych';
 
   @override
+  String get browser_auto_translate =>
+      'Automatycznie tłumacz strony internetowe';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Przetłumacz na $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Język tłumaczenia: $language';
+  }
+
+  @override
+  String get browser_show_original => 'Pokaż oryginał';
+
+  @override
+  String get browser_text_privacy =>
+      'Tekst strony jest wysyłany do Tłumacza Google. Włącz tę opcję, aby wysyłać go automatycznie po otwarciu stron w innych językach.';
+
+  @override
+  String get browser_text_empty =>
+      'Na tej stronie nie ma tekstu do przetłumaczenia';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Osiągnięto limit zapytań Tłumacza Google. Spróbuj ponownie później.';
+
+  @override
   String get browser_new_tab_action => 'Otwórz nową kartę';
 
   @override

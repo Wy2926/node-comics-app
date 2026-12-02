@@ -4493,6 +4493,33 @@ class AppLocalizationsVi extends AppLocalizations {
   String get browser_translation => 'Dịch trang web';
 
   @override
+  String get browser_auto_translate => 'Tự động dịch trang web';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Dịch sang $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Đã dịch sang $language';
+  }
+
+  @override
+  String get browser_show_original => 'Hiển thị bản gốc';
+
+  @override
+  String get browser_text_privacy =>
+      'Văn bản trên trang được gửi đến Google Dịch. Bật tùy chọn này để tự động gửi văn bản khi mở trang bằng ngôn ngữ khác.';
+
+  @override
+  String get browser_text_empty => 'Trang này không có văn bản để dịch';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Đã đạt giới hạn yêu cầu của Google Dịch. Vui lòng thử lại sau.';
+
+  @override
   String get browser_new_tab_action => 'Mở tab mới';
 
   @override

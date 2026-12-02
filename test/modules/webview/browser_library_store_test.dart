@@ -369,6 +369,8 @@ void main() {
     await store.setBookmarked('https://example.org/b', 'B', true);
     await store.saveReading('https://example.org/b', 'B', anchor: anchor);
     await store.setEngine(BrowserSearchEngine.bing);
+    expect(store.autoTextLanguage, isNull);
+    await store.setAutoTextLanguage('zh-Hant');
     final restored = BrowserLibraryStore();
     await restored.load();
     expect(restored.history.map((e) => e.title), [
@@ -377,6 +379,7 @@ void main() {
       'B',
     ]);
     expect(restored.engine, BrowserSearchEngine.bing);
+    expect(restored.autoTextLanguage, 'zh-Hant');
     final matches = restored.matches('example.org', [
       {'id': 'live', 'url': 'https://example.org/a', 'title': 'Live'},
     ]).toList();
@@ -403,12 +406,15 @@ void main() {
         store.setBookmarked('https://example.org/b', 'B', true),
         store.setEngine(BrowserSearchEngine.bing),
         store.setEngine(BrowserSearchEngine.google),
+        store.setAutoTextLanguage('ja'),
+        store.setAutoTextLanguage(null),
       ]);
       final restored = BrowserLibraryStore();
       await restored.load();
       expect(restored.history, isEmpty);
       expect(restored.bookmarks.single.url, 'https://example.org/b');
       expect(restored.engine, BrowserSearchEngine.google);
+      expect(restored.autoTextLanguage, isNull);
       store.dispose();
       restored.dispose();
     },
@@ -418,6 +424,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({
       BrowserLibraryStore.storageKey: jsonEncode({
         'engine': 'unknown',
+        'autoTextLanguage': 'unknown',
         'history': [
           {'url': 'file:///private', 'time': '2026-11-14'},
           {'url': 'https://example.org', 'time': 'invalid'},
@@ -435,6 +442,7 @@ void main() {
     await store.load();
     expect(store.history.length, BrowserLibraryStore.maxHistory);
     expect(store.engine, BrowserSearchEngine.google);
+    expect(store.autoTextLanguage, isNull);
     await store.visit('javascript:alert(1)', 'bad');
     expect(store.history.first.title, '0');
     await store.visit('https://example.org/new', 'new');
@@ -456,6 +464,8 @@ void main() {
         throwsA(isA<PlatformException>()),
       );
       expect(store.history.single.title, 'A');
+      await expectLater(store.setAutoTextLanguage('ja'), throwsA(isA<PlatformException>()));
+      expect(store.autoTextLanguage, isNull);
       storage.fail = false;
       await store.clearHistory();
       expect(store.history, isEmpty);

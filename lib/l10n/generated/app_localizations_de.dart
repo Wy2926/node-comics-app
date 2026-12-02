@@ -4529,6 +4529,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get browser_translation => 'Webseitenübersetzung';
 
   @override
+  String get browser_auto_translate => 'Webseiten automatisch übersetzen';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Übersetzen in: $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Übersetzt in: $language';
+  }
+
+  @override
+  String get browser_show_original => 'Original anzeigen';
+
+  @override
+  String get browser_text_privacy =>
+      'Der Seitentext wird an Google Übersetzer gesendet. Ist diese Option aktiv, geschieht das auch automatisch beim Öffnen fremdsprachiger Seiten.';
+
+  @override
+  String get browser_text_empty =>
+      'Diese Seite enthält keinen übersetzbaren Text';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Das Anfragelimit von Google Übersetzer ist erreicht. Versuche es später erneut.';
+
+  @override
   String get browser_new_tab_action => 'Neue Registerkarte öffnen';
 
   @override

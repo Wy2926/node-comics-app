@@ -7991,6 +7991,48 @@ abstract class AppLocalizations {
   /// **'Web page translation'**
   String get browser_translation;
 
+  /// No description provided for @browser_auto_translate.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically translate web pages'**
+  String get browser_auto_translate;
+
+  /// No description provided for @browser_translate_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate to {language}'**
+  String browser_translate_to(String language);
+
+  /// No description provided for @browser_translated_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated to {language}'**
+  String browser_translated_to(String language);
+
+  /// No description provided for @browser_show_original.
+  ///
+  /// In en, this message translates to:
+  /// **'Show original'**
+  String get browser_show_original;
+
+  /// No description provided for @browser_text_privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Page text is sent to Google Translate. Turn this on to also send text automatically when you open pages in other languages.'**
+  String get browser_text_privacy;
+
+  /// No description provided for @browser_text_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No text to translate on this page'**
+  String get browser_text_empty;
+
+  /// No description provided for @browser_text_rate_limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Translate has reached its request limit. Try again later.'**
+  String get browser_text_rate_limited;
+
   /// No description provided for @browser_new_tab_action.
   ///
   /// In en, this message translates to:

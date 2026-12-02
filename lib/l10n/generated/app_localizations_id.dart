@@ -4492,6 +4492,35 @@ class AppLocalizationsId extends AppLocalizations {
   String get browser_translation => 'Terjemahan halaman web';
 
   @override
+  String get browser_auto_translate =>
+      'Terjemahkan halaman web secara otomatis';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Terjemahkan ke $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Diterjemahkan ke $language';
+  }
+
+  @override
+  String get browser_show_original => 'Tampilkan teks asli';
+
+  @override
+  String get browser_text_privacy =>
+      'Teks halaman dikirim ke Google Terjemahan. Aktifkan opsi ini untuk mengirim teks secara otomatis saat membuka halaman dalam bahasa lain.';
+
+  @override
+  String get browser_text_empty =>
+      'Tidak ada teks untuk diterjemahkan di halaman ini';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Batas permintaan Google Terjemahan telah tercapai. Coba lagi nanti.';
+
+  @override
   String get browser_new_tab_action => 'Buka tab baru';
 
   @override

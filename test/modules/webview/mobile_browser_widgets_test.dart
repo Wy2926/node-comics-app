@@ -19,6 +19,8 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/webview/mobile_browser_start_page.dart';
 import 'package:mangayomi/models/source.dart';
 import 'package:mangayomi/modules/webview/browser_tabs_panel.dart';
+import 'package:mangayomi/modules/webview/browser_text_translation.dart';
+import 'package:mangayomi/modules/webview/browser_text_translation_button.dart';
 import 'package:mangayomi/modules/widgets/nodelane_bubble.dart';
 import 'package:mangayomi/modules/widgets/nodelane_catalog_widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -103,6 +105,58 @@ void main() {
     status: Status.unknown,
   );
 
+  testWidgets(
+    'address bar offers manual and automatic translation without losing URL editing',
+    (tester) async {
+      final calls = <String>[];
+      final text = BrowserTextTranslation(
+        () => (op, args) async {
+          calls.add(op);
+          return op == 'textNext'
+              ? {'batch': 1, 'texts': [], 'applied': 1}
+              : true;
+        },
+      )..declaredLanguage('en');
+      addTearDown(text.dispose);
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await mount(
+        tester,
+        MobileBrowserAddressField(
+          compact: true,
+          url: 'https://books.example/chapter',
+          onSubmitted: (_) {},
+          pageTranslation: BrowserTextTranslationButton(
+            translation: text,
+            defaultLanguage: 'zh-Hans',
+            setAutoLanguage: (language) async => text.configureAuto(language),
+          ),
+        ),
+      );
+      await tap(find.byTooltip('网页翻译'));
+      expect(find.textContaining('Google 翻译'), findsOneWidget);
+      await tap(find.text('目标语言'));
+      await tap(find.text('Français'));
+      expect(calls, isEmpty);
+      await tap(find.text('翻译为Français'));
+      await tap(find.byTooltip('已翻译为Français'));
+      await tap(find.text('显示原文'));
+      await tap(find.byTooltip('网页翻译'));
+      await tap(find.text('自动翻译网页'));
+      expect(text.autoLanguage, 'fr');
+      await tap(find.text('自动翻译网页'));
+      expect(calls, ['textNext', 'textOriginal', 'textNext', 'textOriginal']);
+      await tap(find.byTooltip('关闭'));
+      await tap(find.byType(TextField));
+      expect(find.text('https://books.example/chapter'), findsOneWidget);
+      expect(find.byTooltip('搜索引擎 · Google'), findsOneWidget);
+    },
+  );
+
   testWidgets('small-screen browser controls keep independent action targets', (
     tester,
   ) async {
@@ -165,7 +219,7 @@ void main() {
     expect(find.text('译图'), findsNothing);
     await tester.tap(find.text('原图'));
     await tester.tap(find.byTooltip('新建标签页'));
-    await tester.tap(find.byTooltip('网页翻译'));
+    await tester.tap(find.byTooltip('漫画翻译'));
     expect([closes, tabs, controls, pages, newTabs], [1, 1, 1, 0, 1]);
     expect(displays, [true]);
     expect(

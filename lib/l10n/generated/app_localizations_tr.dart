@@ -4494,6 +4494,33 @@ class AppLocalizationsTr extends AppLocalizations {
   String get browser_translation => 'Web sayfası çevirisi';
 
   @override
+  String get browser_auto_translate => 'Web sayfalarını otomatik çevir';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Şu dile çevir: $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Çeviri dili: $language';
+  }
+
+  @override
+  String get browser_show_original => 'Özgün metni göster';
+
+  @override
+  String get browser_text_privacy =>
+      'Sayfanın metni Google Çeviri\'ye gönderilir. Bu seçeneği açarsanız başka dillerdeki sayfaları açtığınızda da metin otomatik olarak gönderilir.';
+
+  @override
+  String get browser_text_empty => 'Bu sayfada çevrilecek metin yok';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Google Çeviri istek sınırına ulaşıldı. Daha sonra tekrar deneyin.';
+
+  @override
   String get browser_new_tab_action => 'Yeni sekme aç';
 
   @override

@@ -28,7 +28,7 @@
     const targets = new Set();
     for (const a of document.querySelectorAll('a[href]')) {
       if (a.matches('[aria-disabled="true"],[download]') || a.closest('[hidden],[inert]')) continue;
-      const label = (a.getAttribute('aria-label') || a.getAttribute('title') || a.textContent).trim();
+      const label = (a.getAttribute('aria-label') || a.getAttribute('title') || originalLinkText(a)).trim();
       if (!/^(?:next (?:chapter|episode)\b|下(?:一)?[话話章回]|次(?:の(?:話|エピソード)|話)|다음\s*화|siguiente cap[íi]tulo|chapitre suivant)/i.test(label)) continue;
       try {
         const u = new URL(a.href);
@@ -63,10 +63,14 @@
           /^(auto|scroll)$/.test(style.overflowY) && p.scrollTop+p.clientHeight*1.25 < p.scrollHeight) end=false;
     }
     const nextChapter = end ? hints.next : null;
-    const key = JSON.stringify([chapterSeen,nextChapter]);
+    const htmlLang = document.documentElement.lang;
+    // 自动翻译认站点声明的原始语言；读屏用的译文 lang 不应触发显示原文。
+    const lang = ((pageText?.langChanged && htmlLang === pageText.language ? pageText.originalLang : htmlLang) || '').trim();
+    const language = lang.length <= 35 ? lang : null;
+    const key = JSON.stringify([chapterSeen,nextChapter,language]);
     if (lastReading === key) return;
     lastReading = key;
-    Promise.resolve(send({token:config.token,seq:++seq,reading:{chapter:chapterSeen,nextChapter}})).catch(()=>{});
+    Promise.resolve(send({token:config.token,seq:++seq,reading:{chapter:chapterSeen,nextChapter,language}})).catch(()=>{});
   }
   function watch(node, added) {
     if (!(node instanceof Element)) return;
@@ -460,8 +464,217 @@
     if (Number.isFinite(y) && Number.isFinite(x)) scrollTo(x,Math.max(0,y));
     if (attempt<4) restoreTimer=setTimeout(()=>restore(value,attempt+1),200);
   }
+  // 网页文字独立于漫画图片。原文只在当前文档内保存，译文永远按纯文本写回原节点。
+  let pageText = null, textGeneration = 0;
+  let cachedLanguage, textCache = new WeakMap();
+  const textDocument = location.href.split('#')[0];
+  const excludedText = 'script,style,noscript,template,iframe,svg,math,canvas,pre,code,form,input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[translate="no" i],.notranslate,[hidden],[inert],[aria-hidden="true" i],[data-nodelane-overlay]';
+  function originalLinkText(link) {
+    // 章节识别沿用站点原文，不能因切换到另一种译文而丢失「下一章」。
+    if (!pageText?.applied.size) return link.textContent;
+    const nodes = document.createNodeIterator(link, NodeFilter.SHOW_TEXT);
+    let label = '';
+    for (let node; (node = nodes.nextNode());) {
+      const saved = pageText.applied.get(node);
+      label += saved?.shown === node.data ? saved.original : node.data;
+    }
+    return label;
+  }
+  function protectedText(el) {
+    return !el || el.isContentEditable || el.closest(excludedText);
+  }
+  function readableText(node) {
+    const el = node.parentElement;
+    if (!/\p{L}/u.test(node.data) || protectedText(el) || !document.body?.contains(node)) return false;
+    if (getComputedStyle(el).visibility !== 'visible') return false;
+    if (el.checkVisibility && getComputedStyle(el).display !== 'contents') {
+      if (!el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true})) return false;
+    } else {
+      // 旧版 WebKit 没有 checkVisibility；透明祖先里的字即使有布局矩形也不外发。
+      for (let p = el; p; p = p.parentElement) if (getComputedStyle(p).opacity === '0') return false;
+    }
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getClientRects().length > 0;
+  }
+  function keepTextPosition(change) {
+    // 翻译上方段落可能引起重排。在同一帧固定正在读的元素，也兼容内层滚动容器。
+    const anchor = document.elementFromPoint(innerWidth / 2, innerHeight / 3);
+    let scroller = anchor?.parentElement;
+    while (scroller && scroller !== document.scrollingElement &&
+        !(/auto|scroll/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) {
+      scroller = scroller.parentElement;
+    }
+    const top = scroller?.scrollTop > 0 ? anchor.getBoundingClientRect().top : null;
+    change();
+    if (top !== null && anchor.isConnected) scroller.scrollTop += anchor.getBoundingClientRect().top - top;
+  }
+  function restoreText(s, node) {
+    const saved = s.applied.get(node);
+    if (!saved) return;
+    // 网站在翻译后自行改过的节点归网站所有，恢复时不能倒写旧值。
+    if (node.data === saved.shown) node.data = saved.original;
+    s.applied.delete(node);
+  }
+  function restoreTextTree(s, root) {
+    if (!s.applied.size) return;
+    const nodes = document.createNodeIterator(root, NodeFilter.SHOW_TEXT);
+    for (let node; (node = nodes.nextNode());) restoreText(s, node);
+  }
+  function queueText(s, root) {
+    const el = root.nodeType === Node.TEXT_NODE ? root.parentElement : root;
+    if (!(el instanceof Element)) return;
+    // 站点可把已译段落移入表单或就地改为编辑器，编辑器必须拿回原文。
+    if (protectedText(el)) restoreTextTree(s, root);
+    else s.roots.add(root);
+  }
+  function clearPageText() {
+    const s = pageText;
+    if (!s) return;
+    pageText = null;
+    clearTimeout(s.wake);
+    s.observer.disconnect();
+    keepTextPosition(() => {
+      for (const node of s.applied.keys()) restoreText(s, node);
+      if (s.langChanged && document.documentElement.lang === s.language) {
+        if (s.originalLang === null) document.documentElement.removeAttribute('lang');
+        else document.documentElement.lang = s.originalLang;
+      }
+    });
+  }
+  function observeText(s) {
+    s.paused = false;
+    for (const node of s.applied.keys()) {
+      if (!node.isConnected || protectedText(node.parentElement) || s.applied.get(node).shown !== node.data) {
+        restoreText(s, node);
+      }
+    }
+    s.observer.observe(document.documentElement, {childList:true, subtree:true, characterData:true,
+      attributes:true, attributeFilter:['hidden','class','style','open','aria-hidden','inert','translate','contenteditable']});
+    if (document.body) s.roots.add(document.body);
+  }
+  function startPageText(id, language) {
+    clearPageText();
+    if (cachedLanguage !== language) {
+      textCache = new WeakMap();
+      cachedLanguage = language;
+    }
+    textGeneration = id;
+    const s = pageText = {language, roots:new Set(), applied:new Map(), batch:[], number:0,
+      iterator:null, wake:null, idle:false, originalLang:document.documentElement.getAttribute('lang')};
+    s.observer = new MutationObserver(changes => {
+      for (const change of changes) {
+        if (change.type === 'childList') {
+          for (const node of change.addedNodes) queueText(s, node);
+          for (const root of change.removedNodes) {
+            s.roots.delete(root);
+            if (!root.isConnected) restoreTextTree(s, root);
+          }
+        } else if (change.type === 'characterData') {
+          if (s.applied.get(change.target)?.shown === change.target.data) continue;
+          s.applied.delete(change.target);
+          queueText(s, change.target);
+        } else if (change.target.hasChildNodes()) {
+          queueText(s, change.target);
+        }
+      }
+      // 只在上一轮已取完时唤醒宿主；失败后由用户重试，不在页面上轮询。
+      if (s.idle && s.roots.size && reading && s.wake === null) {
+        s.wake = setTimeout(() => {
+          s.wake = null;
+          if (pageText === s && reading && s.idle) {
+            Promise.resolve(send({token:config.token, seq:++seq, textChanged:id})).catch(() => {});
+          }
+        }, 120);
+      }
+    });
+    observeText(s);
+  }
+  function paintText(s, entries) {
+    if (!entries.length) return;
+    keepTextPosition(() => {
+      for (const [node, saved] of entries) {
+        s.applied.set(node, saved);
+        if (node.data !== saved.shown) node.data = saved.shown;
+      }
+      if (!s.langChanged && document.documentElement.getAttribute('lang') === s.originalLang) {
+        document.documentElement.lang = s.language;
+        s.langChanged = true;
+      }
+    });
+  }
+  function nextTextNode(s) {
+    while (true) {
+      const node = s.iterator?.nextNode();
+      if (node) return node;
+      s.iterator = null;
+      if (!s.roots.size) return null;
+      const root = s.roots.values().next().value;
+      s.roots.delete(root);
+      if (root.isConnected) s.iterator = document.createNodeIterator(root, NodeFilter.SHOW_TEXT);
+    }
+  }
+  function textCall(operation, args) {
+    const id = args.session;
+    if (!Number.isSafeInteger(id) || id < textGeneration) throw Error('SOURCE_CHANGED');
+    if (operation === 'textOriginal') {
+      textGeneration = id;
+      clearPageText();
+      return true;
+    }
+    if (location.href.split('#')[0] !== textDocument) throw Error('SOURCE_CHANGED');
+    if (operation === 'textNext' && id > textGeneration) startPageText(id, args.language);
+    const s = pageText;
+    if (!s || id !== textGeneration) throw Error('SOURCE_CHANGED');
+    const current = item => item.node.data === item.original && readableText(item.node);
+    if (operation === 'textNext') {
+      if (s.paused) observeText(s);
+      // 中断后重新核对待发的原文；编辑区、已移除和刚被站点替换的内容均不外发。
+      s.batch = s.batch.filter(current);
+      const seen = new Set(s.batch.map(item => item.node));
+      const reused = [];
+      // 全页命中缓存或含大量隐藏节点时也分批扫描，让出主线程以便滚动或取消。
+      const scanLimit = 256;
+      let scanned = 0, size = s.batch.reduce((total, item) => total + item.original.length, 0);
+      while (scanned < scanLimit && s.batch.length < 16 && size < 3000) {
+        const node = nextTextNode(s);
+        if (!node) break;
+        scanned++;
+        if (seen.has(node) || s.applied.get(node)?.shown === node.data || !readableText(node)) continue;
+        seen.add(node);
+        // 对照原文后再次看同语言译文，只有原文未变的同一节点可免于重发。
+        const cached = textCache.get(node);
+        if (cached?.original === node.data) {
+          reused.push([node, cached]);
+          continue;
+        }
+        s.batch.push({node, original:node.data});
+        size += node.data.length;
+      }
+      paintText(s, reused);
+      const more = scanned === scanLimit;
+      s.idle = !s.batch.length && !more;
+      return {batch:++s.number, texts:s.batch.map(item => item.original.trim()), applied:s.applied.size, more};
+    }
+    if (operation !== 'textApply' || s.number !== args.batch || !Array.isArray(args.texts) ||
+        args.texts.length !== s.batch.length || !args.texts.every(t => typeof t === 'string' && t.trim())) {
+      throw Error('BRIDGE_INVALID');
+    }
+    const updates = [];
+    for (const [i, item] of s.batch.entries()) {
+      if (!current(item)) continue;
+      const {node, original} = item;
+      const saved = {original, shown:original.replace(original.trim(), () => args.texts[i].trim())};
+      textCache.set(node, saved);
+      updates.push([node, saved]);
+    }
+    paintText(s, updates);
+    s.batch = [];
+    return true;
+  }
   async function call(token, operation, args) {
     if (token !== config.token || disposed) throw Error('BRIDGE_INVALID');
+    if (operation === 'textNext' || operation === 'textApply' || operation === 'textOriginal') return textCall(operation, args);
     if (operation === 'anchor') return anchor();
     if (operation === 'mangaContext') {
       const index = args.link && pressedLink?.isConnected && pressedLink.href === new URL(args.link).href
@@ -477,6 +690,12 @@
       }
       displayScope = args.scope;
       active = args.active; translated = args.translated;
+      if (pageText && reading && !args.reading) {
+        pageText.paused = true;
+        pageText.observer.disconnect();
+        pageText.roots.clear();
+        pageText.iterator = null;
+      }
       reading = args.reading === true;
       if (!reading) lastReading = null;
       if (args.theme) theme=args.theme;
@@ -606,6 +825,8 @@
     throw Error('BRIDGE_INVALID');
   }
   function dispose() {
+    clearPageText();
+    textCache = new WeakMap();
     pressedLink = null;
     disposed = true; cancelPress(); clearTimeout(timer); clearInterval(canvasTimer); cancelRestore(); observer?.disconnect();
     viewport?.disconnect(); near.clear(); slots=null; removeEventListener('resize', watchViewport);
@@ -646,7 +867,7 @@
     }
     if (changes.some(change => !(change.target instanceof Element && change.target.closest('[data-nodelane-overlay]')))) schedule();
   });
-  observer.observe(document.documentElement, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['src','srcset','sizes','width','height','style','class','href','aria-label','title','aria-disabled','hidden','inert']});
+  observer.observe(document.documentElement, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['src','srcset','sizes','width','height','style','class','href','aria-label','title','aria-disabled','hidden','inert','lang']});
   watchViewport(); addEventListener('resize', watchViewport, {passive:true});
   const canvasTimer = setInterval(() => {
     if (active && [...records.values()].some(({el}) => el instanceof HTMLCanvasElement)) schedule();

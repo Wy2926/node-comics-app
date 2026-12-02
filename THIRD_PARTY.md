@@ -2,6 +2,8 @@
 
 Mangayomi 上游基线采用 Apache-2.0，原始许可见 [LICENSE](LICENSE)，基线见 [UPSTREAM.md](UPSTREAM.md)。
 
+[Google 翻译](https://translate.google.com/)提供浏览器网页文字的在线翻译，适用 [Google 服务条款](https://policies.google.com/terms)。应用不分发 Google 的模型或 SDK。
+
 Android 浏览器通过 [Mozilla Maven](https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/) 引入未修改的 GeckoView（MPL-2.0，版本见 `android/app/build.gradle`；组件许可随 `omni.ja` 分发）。`android/browser/ublock-origin-1.76.4.xpi` 是 [Mozilla Add-ons 原件](https://addons.mozilla.org/firefox/downloads/file/5257481/ublock_origin-1.76.4.xpi)，[对应源码](https://github.com/gorhill/uBlock/tree/1.76.4)，GPL-3.0。
 
 构建校验 XPI 的 SHA-256 后解包，仅在 `background.html` 加载 [NodeLane 站点保护界面适配](android/browser/ublock/nodelane-site.js)（GPL-3.0-or-later）。过滤引擎、列表、扩展设置页及许可文件沿用原件。阅读扩展由项目桥接代码和既有 GPL 阅读脚本生成。更新 XPI 时须复核摘要及站点状态、计数和开关的上游接口。

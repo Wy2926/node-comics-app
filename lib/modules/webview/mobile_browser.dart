@@ -34,6 +34,8 @@ import 'browser_protection_panel.dart';
 import 'gecko_browser_page.dart';
 import 'reader_transport.dart';
 import 'browser_tabs_panel.dart';
+import 'browser_text_translation.dart';
+import 'browser_text_translation_button.dart';
 
 import 'package:mangayomi/theme/nodelane_icons.dart';
 import 'package:mangayomi/modules/translation/translation_controls.dart';
@@ -100,6 +102,7 @@ class BrowserTab {
       : nativeForward || historyIndex + 1 < history.length;
   bool loading = true, findOpen = false;
   final translation = TranslationViewController();
+  BrowserTextTranslation? textTranslation;
   BrowserPageController? controller;
   Future<Map<String, dynamic>?> Function()? captureAnchor;
   Future<void> Function(Map<String, dynamic>?)? restoreAnchor;
@@ -264,7 +267,11 @@ class _MobileComicBrowserState extends ConsumerState<MobileComicBrowser>
   }
 
   void _libraryChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    for (final tab in tabs) {
+      tab.textTranslation?.configureAuto(browserLibraryStore.autoTextLanguage);
+    }
+    setState(() {});
   }
 
   Future<void> _restore() async {
@@ -803,7 +810,7 @@ class _MobileComicBrowserState extends ConsumerState<MobileComicBrowser>
     await showTranslationControls(
       anchor,
       tab.translation,
-      title: context.l10n.browser_translation,
+      title: context.l10n.translation_title,
       subtitle: [
         tab.title,
         Uri.tryParse(tab.url)?.host ?? '',
@@ -1230,6 +1237,16 @@ class _MobileComicBrowserState extends ConsumerState<MobileComicBrowser>
                     engine: browserLibraryStore.engine,
                     onEngine: browserLibraryStore.setEngine,
                     menu: _menu(tab),
+                    pageTranslation:
+                        tab.pageReady && tab.textTranslation != null
+                        ? BrowserTextTranslationButton(
+                            key: ValueKey((tab.id, tab.document)),
+                            translation: tab.textTranslation!,
+                            defaultLanguage: service.language,
+                            setAutoLanguage:
+                                browserLibraryStore.setAutoTextLanguage,
+                          )
+                        : null,
                     toolbar: inline ? toolbar : null,
                     protection: switch (tab.controller?.protection) {
                       null => null,
@@ -1517,6 +1534,7 @@ class _BrowserTabViewState extends State<_BrowserTabView> {
     gecko?.detach();
     if (identical(widget.tab.controller, page)) {
       widget.tab.controller = null;
+      widget.tab.textTranslation = null;
       widget.tab.captureAnchor = null;
       widget.tab.restoreAnchor = null;
       widget.tab.resetReading();
@@ -1862,6 +1880,8 @@ class _BrowserTabViewState extends State<_BrowserTabView> {
     );
     widget.tab.captureAnchor = bridge!.captureAnchor;
     widget.tab.restoreAnchor = bridge!.restoreAnchor;
+    widget.tab.textTranslation = bridge!.text
+      ..configureAuto(browserLibraryStore.autoTextLanguage);
   }
 
   Widget _createGeckoView() {

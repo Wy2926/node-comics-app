@@ -4381,6 +4381,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String get browser_translation => 'ウェブページの翻訳';
 
   @override
+  String get browser_auto_translate => 'ウェブページを自動翻訳';
+
+  @override
+  String browser_translate_to(String language) {
+    return '$languageに翻訳';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return '$languageに翻訳済み';
+  }
+
+  @override
+  String get browser_show_original => '原文を表示';
+
+  @override
+  String get browser_text_privacy =>
+      '翻訳時にはページのテキストが Google 翻訳に送信されます。オンにすると、他の言語のページを開いたときも自動で送信されます。';
+
+  @override
+  String get browser_text_empty => 'このページには翻訳できるテキストがありません';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Google 翻訳のリクエスト上限に達しました。しばらくしてから再試行してください。';
+
+  @override
   String get browser_new_tab_action => '新しいタブを開く';
 
   @override

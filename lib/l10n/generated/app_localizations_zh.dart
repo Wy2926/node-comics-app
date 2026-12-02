@@ -4313,6 +4313,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_translation => '网页翻译';
 
   @override
+  String get browser_auto_translate => '自动翻译网页';
+
+  @override
+  String browser_translate_to(String language) {
+    return '翻译为$language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return '已翻译为$language';
+  }
+
+  @override
+  String get browser_show_original => '显示原文';
+
+  @override
+  String get browser_text_privacy =>
+      '翻译时，网页文字会发送给 Google 翻译。开启后，新打开的外语网页也会自动发送。';
+
+  @override
+  String get browser_text_empty => '此页没有可翻译的文字';
+
+  @override
+  String get browser_text_rate_limited => 'Google 翻译请求过于频繁，请稍后重试。';
+
+  @override
   String get browser_new_tab_action => '新建标签页';
 
   @override
@@ -9587,6 +9613,32 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get browser_translation => '網頁翻譯';
+
+  @override
+  String get browser_auto_translate => '自動翻譯網頁';
+
+  @override
+  String browser_translate_to(String language) {
+    return '翻譯成$language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return '已翻譯成$language';
+  }
+
+  @override
+  String get browser_show_original => '顯示原文';
+
+  @override
+  String get browser_text_privacy =>
+      '翻譯時，網頁文字會傳送給 Google 翻譯。開啟後，新開啟的外語網頁也會自動傳送文字。';
+
+  @override
+  String get browser_text_empty => '此頁沒有可翻譯的文字';
+
+  @override
+  String get browser_text_rate_limited => 'Google 翻譯要求過於頻繁，請稍後再試。';
 
   @override
   String get browser_new_tab_action => '新建標籤頁';

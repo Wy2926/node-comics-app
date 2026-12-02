@@ -4532,6 +4532,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get browser_translation => 'Перевод веб-страницы';
 
   @override
+  String get browser_auto_translate => 'Автоматически переводить веб-страницы';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Перевести на $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Язык перевода: $language';
+  }
+
+  @override
+  String get browser_show_original => 'Показать оригинал';
+
+  @override
+  String get browser_text_privacy =>
+      'Текст страницы отправляется в Google Переводчик. Включите эту опцию, чтобы отправлять текст автоматически при открытии страниц на других языках.';
+
+  @override
+  String get browser_text_empty => 'На этой странице нет текста для перевода';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Превышен лимит запросов к Google Переводчику. Повторите попытку позже.';
+
+  @override
   String get browser_new_tab_action => 'Открыть новую вкладку';
 
   @override

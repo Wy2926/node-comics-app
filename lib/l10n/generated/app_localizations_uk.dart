@@ -4516,6 +4516,33 @@ class AppLocalizationsUk extends AppLocalizations {
   String get browser_translation => 'Переклад веб-сторінки';
 
   @override
+  String get browser_auto_translate => 'Автоматично перекладати вебсторінки';
+
+  @override
+  String browser_translate_to(String language) {
+    return 'Перекласти мовою: $language';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return 'Мова перекладу: $language';
+  }
+
+  @override
+  String get browser_show_original => 'Показати оригінал';
+
+  @override
+  String get browser_text_privacy =>
+      'Текст сторінки надсилається до Google Перекладача. Увімкніть цю опцію, щоб надсилати текст автоматично під час відкриття сторінок іншими мовами.';
+
+  @override
+  String get browser_text_empty => 'На цій сторінці немає тексту для перекладу';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Досягнуто ліміту запитів до Google Перекладача. Спробуйте пізніше.';
+
+  @override
   String get browser_new_tab_action => 'Відкрити нову вкладку';
 
   @override

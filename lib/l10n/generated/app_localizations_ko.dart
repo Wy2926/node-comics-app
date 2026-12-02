@@ -4387,6 +4387,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get browser_translation => '웹페이지 번역';
 
   @override
+  String get browser_auto_translate => '웹페이지 자동 번역';
+
+  @override
+  String browser_translate_to(String language) {
+    return '$language(으)로 번역';
+  }
+
+  @override
+  String browser_translated_to(String language) {
+    return '$language(으)로 번역됨';
+  }
+
+  @override
+  String get browser_show_original => '원문 보기';
+
+  @override
+  String get browser_text_privacy =>
+      '페이지 텍스트가 Google 번역으로 전송됩니다. 이 옵션을 켜면 다른 언어의 페이지를 열 때도 텍스트가 자동으로 전송됩니다.';
+
+  @override
+  String get browser_text_empty => '이 페이지에는 번역할 텍스트가 없습니다';
+
+  @override
+  String get browser_text_rate_limited =>
+      'Google 번역의 요청 한도에 도달했습니다. 나중에 다시 시도하세요.';
+
+  @override
   String get browser_new_tab_action => '새 탭 열기';
 
   @override
